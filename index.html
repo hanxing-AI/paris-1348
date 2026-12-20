@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巴黎 · 第一世（1348）</title>
+<link rel="stylesheet" href="engine/engine.css">
+<style>
+  /* 浅色主题硬规矩：白底深字，不提供深色切换（引擎要求按钮存在，这里隐藏） */
+  #btn-theme { display: none !important; }
+  #bg { background-color: #f3efe6; }
+  /* 四问 / 卡片弹窗：素净纸片（第二轮裁定 5；画风未定，先做中性的） */
+  #shard-m { background: rgba(250, 248, 242, .72); }
+  #shard-m .gem { display: none !important; }
+  #shard-m .card { background: #fffefb; border: 1px solid #d8d0bf; border-radius: 3px; box-shadow: 0 2px 12px rgba(60, 50, 30, .10); max-width: 380px; padding: 22px 28px 18px; margin-top: 0; }
+  #shard-m .t { color: #3a3226; font-size: 1.02rem; letter-spacing: .08em; border-bottom: 1px solid #e6dfd0; padding-bottom: 8px; }
+  #shard-m .d { color: #3a3226; margin-top: 12px; }
+  #shard-m button { border-color: #c9bfab; color: #3a3226; border-radius: 3px; }
+  #shard-m button:hover { background: #f4efe4; }
+  /* 立绘两侧垫底：浅色主题不压暗，改成淡化（第三轮接图） */
+  #bg.portrait::before { filter: blur(26px) saturate(.8); opacity: .45; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div><video id="bgv" muted playsinline preload="none" aria-hidden="true"></video><canvas id="fx" aria-hidden="true"></canvas><div id="vignette"></div>
+  <div id="hud"></div>
+  <div id="tools">
+    <button type="button" id="btn-log" title="只读回看已读文本，不会回退进度">◂ 回看</button>
+    <button type="button" id="btn-nb" title="快捷键 N">📓 记事</button>
+    <button type="button" id="btn-save">💾 存档</button>
+    <button type="button" id="btn-motion">🎞 动态：开</button>
+    <button type="button" id="btn-sound">🎵 配乐：关</button>
+    <button type="button" id="btn-voice">🗣 人声：关</button>
+    <button type="button" id="btn-theme">☾ 深色</button>
+  </div>
+  <div id="film" role="dialog" aria-label="影片"><video id="filmv" muted playsinline preload="none"></video><button type="button" id="film-skip">跳过 ›</button></div>
+  <div id="iv" role="dialog" aria-label="互动场景"><iframe id="iv-frame" title="互动场景" src="about:blank"></iframe><button type="button" id="iv-close">✕ 回到故事</button><div id="iv-hint">Esc 回到故事</div></div>
+  <div id="notice" role="status"></div>
+  <div id="owl"></div>
+  <div id="panel">
+    <div id="textbox"><div id="speaker"></div><div id="narr">正在加载……</div></div>
+    <div id="tap"><span>点击画面继续 ›</span></div>
+    <div id="info-bar"></div>
+    <button type="button" id="iv-btn"></button>
+    <div id="choices"></div>
+  </div>
+</div>
+
+<div id="log-m" class="modal" role="dialog" aria-label="回看">
+  <div class="sheet">
+    <div class="sheet-head"><h2>◂ 回看（只读，不回退进度）</h2><button type="button" class="x-btn" data-close aria-label="关闭">✕</button></div>
+    <div class="sheet-body" id="log-c"></div>
+  </div>
+</div>
+
+<div id="nb-m" class="modal" role="dialog" aria-label="记事">
+  <div class="sheet">
+    <div class="sheet-head"><h2>📓 记事</h2><button type="button" class="x-btn" data-close aria-label="关闭">✕</button></div>
+    <div class="sheet-body" id="nb-c"></div>
+  </div>
+</div>
+
+<div id="save-m" class="modal" role="dialog" aria-label="存档">
+  <div class="sheet">
+    <div class="sheet-head"><h2>💾 存档</h2><button type="button" class="x-btn" data-close aria-label="关闭">✕</button></div>
+    <div class="sheet-body">
+      <p id="save-status"></p>
+      <div id="save-slots"></div>
+      <p>导出 / 导入（换浏览器、换电脑时用）：</p>
+      <textarea id="save-text" spellcheck="false" placeholder="点「导出」生成存档文本；或把存档文本粘贴到这里再点「导入」"></textarea>
+      <div class="save-actions">
+        <button type="button" class="tbtn" id="btn-export">导出</button>
+        <button type="button" class="tbtn" id="btn-import">导入</button>
+        <button type="button" class="tbtn" id="btn-restart">从头开始</button>
+      </div>
+      <p id="save-msg"></p>
+    </div>
+  </div>
+</div>
+
+<div id="shard-m" class="modal" role="dialog" aria-label="卡片">
+  <div class="gem"></div>
+  <div class="card"><div class="t"></div><div class="d"></div><button type="button">继续 ›</button></div>
+</div>
+
+<script src="engine/engine.js"></script>
+<script src="engine/save.js"></script>
+<script src="data/registry.js"></script>
+<script src="data/p1.js"></script>
+<script src="data/p1_d1.js"></script>
+<script src="data/p1_d2.js"></script>
+<script src="data/p1_d3.js"></script>
+<script src="data/p1_patch.js"></script>
+<script src="data/p1_media.js"></script>
+<script>
+  // 开局直接进第一世序章
+  if (window.STG && STG.boot) STG.boot({ story: 'p1' });
+  else document.getElementById('narr').textContent = '引擎（engine/engine.js）没有加载。';
+</script>
+</body>
+</html>

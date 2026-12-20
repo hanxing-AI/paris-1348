@@ -1,0 +1,243 @@
+/* 时空商会 v2 · 样式（第 0 期）
+   两套主题都用 CSS 变量：默认浅色（白 / 浅米底、深色字），深色沿用 ep1-demo.html 原配色。
+   <html data-theme="light|dark"> 由 engine.js 设置。 */
+
+:root,
+:root[data-theme="light"] {
+  --page: #fbfaf6;            /* 页面底（浅米） */
+  --img-fallback: #f3efe6;    /* 背景图未加载时 */
+  --vignette: rgba(251, 250, 246, .55);
+  --panel: rgba(255, 251, 242, .96);
+  --panel-border: rgba(138, 90, 28, .35);
+  --text: #2b2118;            /* 正文 深褐，对 --panel ≈ 15:1 */
+  --text-soft: #5a4632;
+  --accent: #7a4a12;          /* 说话人 / 强调（古铜），对 --panel ≈ 7.2:1 */
+  --badge-bg: rgba(255, 251, 242, .94);
+  --badge-text: #4a3a28;
+  --v-gold: #7a4a12;
+  --v-blue: #1d5a86;
+  --v-pink: #9a2f50;
+  --v-green: #22663f;
+  --info-bg: rgba(236, 244, 250, .97);
+  --info-border: rgba(29, 90, 134, .35);
+  --info-text: #1d3b52;
+  --info-ok: #14507a;
+  --info-no: #5f574f;
+  --btn-bg: rgba(255, 248, 234, .97);
+  --btn-border: rgba(138, 90, 28, .45);
+  --btn-hover: #f1e0bf;
+  --btn-text: #2b2118;
+  --tag-bg: #efdcb6;
+  --tag-text: #5c3a0e;
+  --because: #1d5a86;
+  --overlay: rgba(43, 33, 24, .55);
+  --sheet: #fffaf0;
+  --sheet-text: #2b2118;
+  --sheet-head: #7a4a12;
+  --sheet-rule: #c4a060;
+  --gem-text: #7a4a12;
+  --notice-bg: #fff3d6;
+  --notice-text: #5c3a0e;
+  --notice-border: #d9b36a;
+  --focus: #1d5a86;
+}
+
+:root[data-theme="dark"] {
+  --page: #1a1410;
+  --img-fallback: #2a2018;
+  --vignette: rgba(26, 20, 16, .6);
+  --panel: rgba(26, 20, 16, .92);
+  --panel-border: rgba(200, 150, 80, .18);
+  --text: #f0e6d8;
+  --text-soft: #b8a890;
+  --accent: #d4a24e;
+  --badge-bg: rgba(26, 20, 16, .75);
+  --badge-text: #b8a890;
+  --v-gold: #f0c060;
+  --v-blue: #5dade2;
+  --v-pink: #e8a0b0;
+  --v-green: #6dc8a0;
+  --info-bg: rgba(20, 40, 55, .85);
+  --info-border: rgba(90, 160, 200, .35);
+  --info-text: #c8ddf0;
+  --info-ok: #6dc8f0;
+  --info-no: #a89a90;
+  --btn-bg: rgba(50, 30, 16, .85);
+  --btn-border: rgba(200, 150, 80, .35);
+  --btn-hover: rgba(80, 45, 22, .9);
+  --btn-text: #f0e6d8;
+  --tag-bg: rgba(200, 150, 80, .2);
+  --tag-text: #d4a24e;
+  --because: #8cc8ee;
+  --overlay: rgba(0, 0, 0, .8);
+  --sheet: #f5ead0;          /* 原版笔记本本来就是浅色纸 */
+  --sheet-text: #3a2a18;
+  --sheet-head: #8b5e3c;
+  --sheet-rule: #c4a060;
+  --gem-text: #f0d060;
+  --notice-bg: rgba(60, 40, 16, .92);
+  --notice-text: #f0d8a8;
+  --notice-border: rgba(200, 150, 80, .4);
+  --focus: #f0c060;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: var(--page); }
+body { font-family: "Noto Serif SC", "SimSun", serif; width: 100%; height: 100dvh; overflow: hidden; color: var(--text); }
+button { font-family: inherit; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+#stage { position: relative; width: 100%; height: 100%; overflow: hidden; } /* 卜先生头像藏在右侧屏外，不能撑出横向滚动 */
+#bg { position: absolute; inset: 0; background-size: cover; background-position: center; background-color: var(--img-fallback); }
+/* 人物立绘：整张显示（不裁头），两侧用同图模糊暗化垫底；#bg 自身背景留着，被两层伪元素盖住 */
+#bg.portrait { overflow: hidden; }
+#bg.portrait::before, #bg.portrait::after { content: ''; position: absolute; inset: 0; background-image: var(--bgimg); background-repeat: no-repeat; pointer-events: none; }
+#bg.portrait::before { background-size: cover; background-position: center; filter: blur(26px) brightness(.5) saturate(.85); transform: scale(1.12); }
+#bg.portrait::after { background-size: contain; background-position: center top; }
+#bgv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .8s ease; pointer-events: none; } /* 活背景：真正开播才淡入，平时透明，下面的静图就是回退 */
+#bgv.on { opacity: 1; }
+#fx { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .8s ease; pointer-events: none; } /* 代码动效层（2026-11-17）：水光 / 烛火 / 雨，叠在静图与活背景之上、暗角之下 */
+#fx.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #bgv { transition: none; } }
+#vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, var(--vignette) 100%); pointer-events: none; z-index: 1; }
+
+#hud { position: absolute; top: 0; left: 0; right: 360px; padding: 14px 18px; display: flex; gap: 10px; z-index: 20; pointer-events: none; flex-wrap: wrap; }
+.hud-badge { background: var(--badge-bg); border: 1px solid var(--panel-border); border-radius: 20px; padding: 6px 14px; color: var(--badge-text); font-size: .82rem; }
+.hud-badge .v { color: var(--v-gold); font-weight: 600; }
+.hud-badge .v.blue { color: var(--v-blue); font-weight: 400; }
+.hud-badge .v.pink { color: var(--v-pink); }
+.hud-badge .v.green { color: var(--v-green); }
+
+#tools { position: absolute; top: 12px; right: 14px; z-index: 30; display: flex; gap: 6px; }
+#tools button { background: var(--badge-bg); border: 1px solid var(--panel-border); border-radius: 16px; padding: 6px 12px; color: var(--badge-text); font-size: .8rem; cursor: pointer; }
+#tools button:hover { border-color: var(--accent); color: var(--accent); }
+#tools button:disabled { opacity: .45; cursor: default; pointer-events: none; }
+
+/* 结局影片层（2026-11-17）：盖住画面与文字（z 25），顶栏 #tools（z 30）留在它上面；底垫是这一拍的静图，影片出画面前就看这张 */
+#film { position: absolute; inset: 0; z-index: 25; display: none; background-color: #000; background-size: cover; background-position: center; }
+#film.on { display: block; }
+#filmv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: transparent; }
+#film-skip { position: absolute; right: 16px; bottom: 16px; z-index: 1; background: rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .5); color: #fff; border-radius: 16px; padding: 7px 16px; font-size: .85rem; cursor: pointer; }
+#film-skip:hover { background: rgba(0, 0, 0, .75); }
+#film-skip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* 互动场景（2026-11-17）：正文下方一个明显的按钮；点开是全屏 iframe 覆盖层，右上角"回到故事"。浅色系，不挡正文 */
+#iv-btn { display: none; max-width: 640px; width: 100%; margin: 8px auto 0; padding: 11px 16px; border-radius: 12px; border: 2px solid var(--accent); background: var(--btn-bg); color: var(--accent); font-size: 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(122, 74, 18, .18); }
+#iv-btn::before { content: "🏮 "; }
+#iv-btn:hover { background: var(--btn-hover); }
+#iv { position: absolute; inset: 0; z-index: 40; display: none; background: #f5f2ec; }
+#iv.on { display: block; }
+#iv-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #f5f2ec; touch-action: none; }
+#iv-close { position: absolute; top: 12px; right: 14px; z-index: 1; background: var(--badge-bg); border: 1px solid var(--panel-border); color: var(--badge-text); border-radius: 18px; padding: 9px 18px; font-size: .95rem; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+#iv-close:hover { border-color: var(--accent); color: var(--accent); }
+#iv-hint { position: absolute; left: 14px; bottom: 12px; z-index: 1; background: var(--badge-bg); color: var(--text-soft); border-radius: 12px; padding: 4px 12px; font-size: .78rem; pointer-events: none; }
+
+#notice { position: absolute; top: 56px; right: 14px; z-index: 29; max-width: 360px; background: var(--notice-bg); color: var(--notice-text); border: 1px solid var(--notice-border); border-radius: 10px; padding: 8px 12px; font-size: .78rem; line-height: 1.55; white-space: pre-wrap; display: none; }
+
+#owl { position: absolute; z-index: 15; right: -120px; bottom: 100px; width: 120px; height: 120px; border-radius: 50%; background-size: cover; background-position: center; border: 3px solid var(--panel-border); box-shadow: 0 0 30px rgba(200, 150, 80, .15); transition: right .5s cubic-bezier(.22, .61, .36, 1); pointer-events: none; }
+#owl.on { right: 20px; }
+
+#panel { position: absolute; bottom: 0; left: 0; right: 0; z-index: 10; padding: 0 20px 16px; max-height: 70vh; display: flex; flex-direction: column; justify-content: flex-end; }
+#textbox { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 16px; padding: 16px 22px; max-width: 640px; width: 100%; margin: 0 auto; overflow-y: auto; max-height: 34vh; min-height: 3.5em; scrollbar-width: thin; }
+#speaker { font-size: .8rem; color: var(--accent); letter-spacing: .08em; margin-bottom: 6px; display: none; font-weight: 600; }
+#narr { color: var(--text); font-size: 1.05rem; line-height: 1.75; min-height: 1.5em; white-space: pre-wrap; }
+#tap { max-width: 640px; width: 100%; margin: 6px auto 0; text-align: right; color: var(--text-soft); font-size: .8rem; display: none; animation: tp 2s ease-in-out infinite; pointer-events: none; }
+#tap span { background: var(--panel); border-radius: 10px; padding: 2px 10px; }
+@keyframes tp { 50% { opacity: .55; } }
+
+#info-bar { display: none; max-width: 640px; width: 100%; margin: 8px auto 0; padding: 12px 18px; background: var(--info-bg); border: 1px solid var(--info-border); border-radius: 12px; color: var(--info-text); font-size: .88rem; line-height: 1.6; max-height: 16vh; overflow-y: auto; scrollbar-width: thin; }
+#info-bar .ib-title { margin-bottom: 4px; }
+#info-bar .ok { color: var(--info-ok); }
+#info-bar .no { color: var(--info-no); }
+
+#choices { margin: 8px auto 0; max-width: 640px; width: 100%; display: none; flex-direction: column; gap: 6px; max-height: 28vh; overflow-y: auto; padding: 2px; scrollbar-width: thin; }
+#choices.on { display: flex; }
+.ch-btn { display: flex; align-items: center; gap: 8px; background: var(--btn-bg); border: 1px solid var(--btn-border); border-radius: 10px; padding: 10px 13px; color: var(--btn-text); font-size: .91rem; cursor: pointer; text-align: left; transition: background .15s, border-color .15s, transform .15s; line-height: 1.4; flex-shrink: 0; }
+.ch-btn:hover, .ch-btn:active { background: var(--btn-hover); border-color: var(--accent); transform: translateX(3px); }
+.ch-btn .ic { font-size: 1.2rem; flex-shrink: 0; }
+.ch-btn .lb { flex: 1; }
+.ch-btn .because { display: block; font-size: .76rem; color: var(--because); margin-top: 3px; }
+.ch-btn .tag { font-size: .7rem; background: var(--tag-bg); color: var(--tag-text); padding: 2px 8px; border-radius: 8px; flex-shrink: 0; }
+
+/* 弹窗（回看 / 笔记 / 存档） */
+.modal { position: fixed; inset: 0; z-index: 50; background: var(--overlay); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.modal.on { opacity: 1; pointer-events: auto; }
+.sheet { background: var(--sheet); color: var(--sheet-text); border-radius: 8px; width: 92%; max-width: 520px; max-height: 82vh; display: flex; flex-direction: column; position: relative; font-size: .92rem; line-height: 1.7; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 8px; border-bottom: 1px solid var(--sheet-rule); }
+.sheet-head h2 { font-size: 1rem; color: var(--sheet-head); }
+.sheet-body { overflow-y: auto; padding: 14px 20px 20px; }
+.x-btn { background: none; border: none; font-size: 1.3rem; color: var(--sheet-head); cursor: pointer; line-height: 1; }
+
+.log-entry { margin-bottom: 14px; }
+.log-spk { font-size: .78rem; color: var(--sheet-head); }
+.log-txt { white-space: pre-wrap; }
+.log-choice { margin: -4px 0 14px; color: var(--sheet-head); font-size: .86rem; }
+.log-empty { color: var(--sheet-head); }
+
+#nb-c h3 { font-size: .95rem; color: var(--sheet-head); margin: 12px 0 8px; }
+#nb-c h3:first-child { margin-top: 0; }
+#nb-c .nb-quote { border-left: 3px solid var(--sheet-rule); padding: 6px 12px; margin: 10px 0; font-style: italic; border-bottom: 2px dashed var(--sheet-rule); }
+#nb-c .nb-small { font-size: .85rem; color: var(--sheet-head); }
+#nb-c .nb-note { color: #7a5418; margin-top: 6px; }
+
+#save-status { margin-bottom: 10px; }
+#save-slots { margin: 10px 0 14px; }
+.slot-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px dashed var(--sheet-rule); flex-wrap: wrap; }
+.slot-name { flex: 1; min-width: 180px; font-size: .85rem; }
+.tbtn { background: transparent; border: 1px solid var(--sheet-rule); color: var(--sheet-text); padding: 4px 10px; border-radius: 10px; font-size: .8rem; cursor: pointer; }
+.tbtn:hover { background: rgba(196, 160, 96, .2); }
+.tbtn:disabled { opacity: .45; cursor: default; }
+#save-text { width: 100%; height: 110px; font-family: Consolas, monospace; font-size: .75rem; padding: 6px; border: 1px solid var(--sheet-rule); border-radius: 6px; background: #fff; color: #222; resize: vertical; }
+.save-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+#save-msg { margin-top: 8px; font-size: .85rem; color: var(--sheet-head); min-height: 1.2em; }
+
+/* 商道智慧碎片 */
+#shard-m { z-index: 60; flex-direction: column; }
+#shard-m .gem { width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff8c0, #e0b040 60%, #8b5e20); box-shadow: 0 0 50px rgba(240, 208, 96, .5); animation: ps 2s ease-in-out infinite; }
+@keyframes ps { 50% { transform: scale(1.06); box-shadow: 0 0 80px rgba(240, 208, 96, .7); } }
+#shard-m .card { background: var(--sheet); border-radius: 12px; padding: 18px 22px; margin-top: 18px; max-width: 340px; text-align: center; }
+#shard-m .t { color: var(--sheet-head); font-size: 1.2rem; }
+#shard-m .d { color: var(--sheet-text); font-size: .9rem; margin-top: 8px; line-height: 1.65; white-space: pre-wrap; text-align: left; }
+#shard-m button { margin-top: 14px; background: transparent; border: 1px solid var(--sheet-rule); color: var(--sheet-head); padding: 8px 26px; border-radius: 20px; font-size: 1rem; cursor: pointer; }
+
+@media (max-width: 600px) {
+  #hud { top: 52px; right: 0; padding: 0 16px; gap: 6px; }
+  .hud-badge { padding: 4px 10px; font-size: .73rem; }
+  #tools { top: 10px; right: 16px; left: 16px; justify-content: flex-end; flex-wrap: wrap; }
+  #tools button { padding: 5px 9px; font-size: .74rem; }
+  #notice { top: auto; bottom: 58vh; left: 16px; right: 16px; max-width: none; }
+  #panel { padding: 0 16px 12px; max-height: 72vh; }
+  #textbox { padding: 12px 14px; max-height: 30vh; }
+  #narr { font-size: .93rem; }
+  .ch-btn { padding: 9px 11px; font-size: .84rem; }
+  #owl { width: 90px; height: 90px; }
+  #iv-btn.owl { padding-right: 100px; text-align: left; font-size: .86rem; } /* 卜先生头像在右下角，别压住按钮文字 */
+}
+
+/* 集市小游戏（../assets/trading-game.js，原样调用不改）在浅色主题下的覆盖。
+   只用作用域选择器提高优先级，改颜色不改布局；走势图保留深色底板，因为它的线条颜色写死在脚本里。 */
+:root[data-theme="light"] #trading-overlay { background: rgba(43, 33, 24, .55); }
+:root[data-theme="light"] #trading-in { background: #fffaf0; border-color: #c9a56a; color: #2b2118; }
+:root[data-theme="light"] #trading-in h3 { color: #7a4a12; }
+:root[data-theme="light"] #trading-in .sub,
+:root[data-theme="light"] #trading-stats span,
+:root[data-theme="light"] #trading-holdings .th,
+:root[data-theme="light"] #trading-round { color: #5a4632; }
+:root[data-theme="light"] #trading-stats .tv { color: #7a4a12; }
+:root[data-theme="light"] #trading-stats .gv,
+:root[data-theme="light"] #trading-table .tt-price.up,
+:root[data-theme="light"] #trading-holdings .hp .pnl.up { color: #22663f; }
+:root[data-theme="light"] #trading-stats .rv,
+:root[data-theme="light"] #trading-table .tt-price.down,
+:root[data-theme="light"] #trading-holdings .hp .pnl.down { color: #9a2f50; }
+:root[data-theme="light"] #trading-table .tt-price.flat { color: #5a4632; }
+:root[data-theme="light"] #trading-table .tt-name .era,
+:root[data-theme="light"] #trading-holdings .empty { color: #6b5a48; }
+:root[data-theme="light"] #trading-table .tt-row { border-bottom-color: #eadcc0; }
+:root[data-theme="light"] #trading-chart { background: #2b2118; }
+:root[data-theme="light"] #trading-holdings { background: #f3ead8; }
+:root[data-theme="light"] #trading-in .tbtn { background: #efdcb6; border-color: #c9a56a; color: #5c3a0e; }
+:root[data-theme="light"] #trading-in .tbtn.sell { background: #f7e1e6; border-color: #d9a3b2; color: #9a2f50; }
+:root[data-theme="light"] #trading-event { background: #f6ecd5; border-color: #d9b36a; color: #5c3a0e; }
+:root[data-theme="light"] #trading-next { background: #efdcb6; border-color: #c9a56a; color: #5c3a0e; }
+:root[data-theme="light"] #trading-skip { background: #ece6dc; border-color: #b8ad9e; color: #4a4038; }
